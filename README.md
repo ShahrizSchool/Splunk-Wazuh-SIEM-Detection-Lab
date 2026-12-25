@@ -19,10 +19,7 @@ The pipeline follows one path from start to finish.
 - TryHackMe "Splunk: The Basics"
 - TryHackMe "Splunk: Exploring SPL"
 - TryHackMe "Investigating with Splunk"
-- "Setting up a SOC Lab" equivalent done hands-on instead of through the paywalled room
-  - Splunk Enterprise installed on a test VM, running as a non-root `splunk` user
-  - Splunk Web reachable from the host through port forwarding (8000, 8089)
-  - `/var/log/auth.log` ingested and confirmed searchable
+- Setting up a SOC Lab on a VM 
 
 ## Phase 1 — Lab Plan
 
@@ -38,7 +35,8 @@ Plan it on paper before building, same as the AD lab.
 
 ## Phase 2 — Wazuh Manager
 
-- Import the Wazuh OVA into VMware Workstation
+- Build an Ubuntu Server VM in VMware Workstation for Wazuh
+- Install the Wazuh manager, indexer and dashboard
 - Set its static IP and DNS to match the plan
 - Change every default credential
 - Confirm the Wazuh dashboard is reachable from the IT client
@@ -110,4 +108,3 @@ Windows doesn't log much by default. This phase turns on the logs the detections
 - Final architecture diagram
 - Writeup for each phase with screenshots and the troubleshooting written down
 - Lessons learned
-- Move Splunk from coursework to the resume Skills line once this is done
