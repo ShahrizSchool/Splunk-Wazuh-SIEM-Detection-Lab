@@ -1,89 +1,113 @@
 # SIEM / Detection Lab
-## Overview
-This is a Splunk and Wazuh detection pipeline built in a home lab around one intrusion story that I run myself. Because I execute every step of the attack, I know exactly what happened and when.
 
-Wazuh handles endpoint collection and host-based alerting. Splunk is where the data gets parsed, normalized, enriched, searched and turned into detections. MITRE ATT&CK ties it together, so every detection maps back to a technique in the attack chain.
+**Status:** Phase 1
+
+## Overview
+
+This is a Splunk and Wazuh detection pipeline built on top of my [Active Directory Home Lab](https://github.com/ShahrizSchool/Active-Directory-Home-Lab). The domain is already running, with a domain controller, a joined Windows 11 client, IT and Finance departments, security groups and mapped file shares. This project adds the monitoring layer that watches it.
+
+Wazuh handles endpoint collection, file integrity monitoring and host-level alerts. Splunk is where the data gets parsed, normalized, enriched, searched and correlated across hosts. Once the pipeline is built, I run real attack techniques against the domain and prove each detection against what I actually did.
 
 The pipeline follows one path from start to finish.
 
 **Collect → Parse → Normalize → Enrich → Index → Detect → Triage → Respond**
 
-## Phase 0 — SOC Fundamentals
+## Phase 0 — SOC Fundamentals (done)
+
 - Splunk "Intro to Splunk" course
 - Splunk "Using Fields" course
 - TryHackMe "Splunk: The Basics"
 - TryHackMe "Splunk: Exploring SPL"
 - TryHackMe "Investigating with Splunk"
 - "Setting up a SOC Lab" equivalent done hands-on instead of through the paywalled room
+  - Splunk Enterprise installed on a test VM, running as a non-root `splunk` user
+  - Splunk Web reachable from the host through port forwarding (8000, 8089)
+  - `/var/log/auth.log` ingested and confirmed searchable
 
-## Phase 1 — Problem Statement and Intrusion Story
-- Write the problem statement: what this lab detects, for whom, and why
-- Define the simulated small company: users, hosts, services, what's worth stealing
-- Write the attack chain from initial access to objective
-- Map every step to a MITRE ATT&CK technique ID
-- For each step, list the log source expected to see it
-- Decide the role of each tool: what Wazuh owns, what Splunk owns, and why both
+## Phase 1 — Lab Plan
+
+Plan it on paper before building, same as the AD lab.
+
+- Assign static IPs on 10.0.100.0/24 for the Splunk server and Wazuh manager (avoid .1 and .2, VMware NAT; .10 is the DC)
+- Add DNS records for both servers on the DC
+- Check host resources: CPU, RAM and disk with every VM running at once
+- Decide which hosts get a Wazuh agent (DC and Windows 11 client to start)
+- Time sync: every host follows the DC, so timestamps line up across sources
+- Snapshot the AD lab as a clean baseline before adding anything
 - Draw the architecture diagram
 
-## Phase 2 — Lab Environment
-- Plan the network: isolated internal network for victims and attacker, nothing bridged to the LAN
-- Linux victim server
-- Windows victim endpoint
-- Attacker VM (Kali or similar)
-- Time sync (NTP) across every host so timestamps line up
-- Clean snapshots of every VM before any attack runs
-- Resource check on the host machine (RAM and CPU for all VMs at once)
+## Phase 2 — Wazuh Manager
 
-## Phase 3 — Collect (Wazuh Deployment)
-- Stand up the Wazuh manager 
-- Change default credentials and lock down the dashboard
-- Install Wazuh agents on the Linux and Windows victims
-- Install Sysmon on Windows with a known config
-- Confirm agents report in and alerts fire on a harmless test
+- Import the Wazuh OVA into VMware Workstation
+- Set its static IP and DNS to match the plan
+- Change every default credential
+- Confirm the Wazuh dashboard is reachable from the IT client
+- Lock down the firewall to only the ports Wazuh needs
+
+## Phase 3 — Wazuh Agents and Sysmon
+
+- Install the Wazuh agent on the DC
+- Install the Wazuh agent on the Windows 11 client
+- Install Sysmon on both with a known community config
+- Confirm both agents are enrolled and reporting
+- Confirm Sysmon events show up in Wazuh
+
+## Phase 4 — Windows Auditing
+
+Windows doesn't log much by default. This phase turns on the logs the detections will need.
+
+- Build an Advanced Audit Policy GPO
+  - Logon and logoff
+  - Account management and security group changes
+  - Process creation with command line
+  - File share and file system object access
+- Link it to the Domain Controllers OU and the Workstations OUs
+- Add SACLs on the IT and Finance shares so file access gets logged
+- Turn on Wazuh FIM with who-data for the share folders, so changes show the username
+- Verify each event ID actually appears with `gpresult` and Event Viewer before moving on
+
+## Phase 5 — Splunk Server
+
+- Build an Ubuntu Server VM on the lab network
+- Install Splunk Enterprise running as a non-root `splunk` user
+- Static IP, DNS record and UFW rules for 8000 and 8089
+- Create dedicated indexes per source instead of using `main`
+- Confirm Splunk Web is reachable from the IT client
+
+## Phase 6 — Wazuh to Splunk Integration
+
+- Install a Splunk Universal Forwarder on the Wazuh manager
 - Forward Wazuh alerts into Splunk
-- Dedicated Splunk indexes per source instead of dumping everything into `main`
+- Forward Windows Security and Sysmon logs into Splunk
+- Install the matching Splunk add-ons
+- Confirm events from every host are searchable in Splunk
 
-## Phase 4 — Parse, Normalize, Enrich, Index
-- Set sourcetypes correctly for every data source
-- Install the matching Splunk add-ons (Sysmon, Linux, Wazuh)
-- Verify field extractions on real events
+## Phase 7 — Parse, Normalize, Enrich
+
+- Verify sourcetypes and field extractions on real events
 - Normalize field names to the Splunk Common Information Model (CIM)
-- Enrich with an asset lookup (hostname, owner, criticality)
-- Enrich with GeoIP or a small threat intel list
+- Enrich with a user and asset lookup (department, group, workstation), built from the AD lab's provisioning CSV
 - Confirm retention and index sizes fit the lab disk
 
-## Phase 5 — Execute the Intrusion Story
-- Run the attack chain step by step from the attacker VM
-- Use Atomic Red Team for techniques that fit it
-- Use real attacker tooling (Hydra and similar) for the rest
-- Log a ground truth timeline: technique, command, host, exact timestamp
-- Confirm each step shows up in the raw logs before writing any detection
-- Revert snapshots and rerun to make sure results repeat
+## Phase 8 — Baseline and Validation
 
-## Phase 6 — Detect
-- One SPL detection per ATT&CK technique in the story
-- Save each as a scheduled search or alert
-- Validate every detection against the ground truth timeline
-- Test against a second tool or variation to catch overfitting
-- Measure and tune false positives with normal activity running
-- Store detections as code in the repo with notes on logic and known gaps
-- ATT&CK coverage map showing what's detected and what isn't
+- Run normal activity: logons, drive access, file edits by IT and Finance users
+- Document what normal looks like in each source
+- Confirm nothing is missing end to end, from the event on the host to the search in Splunk
+- Snapshot every VM as the "ready for testing" baseline
 
-## Phase 7 — Triage and Respond
-- Triage dashboard in Splunk for the alerts from Phase 6
-- A short runbook per alert: what it means, what to check, when to escalate
-- Walk the full incident from first alert to scope
-- Try Wazuh active response on one safe technique (e.g. blocking a brute-force IP)
-- Write the incident report as if handing it to a manager
+## Phase 9 — Detection Testing
 
-## Phase 8 — Expand Log Sources
-- Add Aldebaran as a log source through a Splunk Universal Forwarder
-- Keep the SIEM and the monitored hosts on separate machines
-- Write at least one detection that uses Aldebaran's logs
+- Run attack techniques against the domain with Atomic Red Team and real tools
+- Log each test with technique, command, host and timestamp
+- Map each test to a MITRE ATT&CK technique ID
+- Write SPL detections and validate them against the test log
+- Tune false positives against the Phase 8 baseline
+- Triage dashboard and a short runbook per alert
 
-## Phase 9 — Documentation and Portfolio
+## Phase 10 — Documentation and Portfolio
+
 - Final architecture diagram
-- Writeup for each phase with screenshots and what went wrong
+- Writeup for each phase with screenshots and the troubleshooting written down
 - Lessons learned
-- Clean, readable repo structure
 - Move Splunk from coursework to the resume Skills line once this is done
