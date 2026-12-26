@@ -22,7 +22,7 @@ The pipeline follows one path from start to finish.
 Plan it on paper before building anything.
 
 - Domain is `braavos.soc.homelab`, a single forest with one domain controller
-- Subnet is `10.0.100.0/24` on VMnet8, shared with my old AD lab, so the two never run at the same time
+- Subnet is `10.0.100.0/24` on VMnet8
 - Confirm the home network doesn't overlap with that subnet
 - Static IP plan (.1 and .2 reserved for VMware NAT)
   - .10 Domain Controller
@@ -31,6 +31,8 @@ Plan it on paper before building anything.
   - Attacker VM, assigned in Phase 13
 - Turn off VMware DHCP so it can't hand out addresses, since every machine is static
 - Three departments (Cyber, Accounting and IT), each with its own OU and security group
+
+[Phase 1 report](phases/phase01-lab-plan.md)
 
 ## Phase 2 — Domain Controller
 - Build a Windows Server 2025 VM
