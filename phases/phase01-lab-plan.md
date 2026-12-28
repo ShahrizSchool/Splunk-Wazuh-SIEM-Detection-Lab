@@ -56,8 +56,6 @@ In a real deployment they should be separated. On a shared server, one crash or 
 **The attacker VM sits on the lab network.** Its attacks will show up in the logs under its own address instead of a translated one.
 
 ## Ports
-All of these are on the monitoring server.
-
 **Wazuh manager**
 - `1514/tcp` for agent events, allowed from the domain controller and the Windows 11 client
 - `1515/tcp` for agent enrollment, allowed from the same two machines

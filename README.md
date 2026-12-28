@@ -35,12 +35,15 @@ Plan it on paper before building anything.
 [Phase 1 report](phases/phase01-lab-plan.md)
 
 ## Phase 2 — Domain Controller
-- Build a Windows Server 2025 VM
-- Set its static IP and point its DNS at itself
-- Install the Active Directory Domain Services role
-- Promote it to a new forest with DNS
-- Verify with `nltest`, `nslookup` and `systeminfo`
-- Snapshot the clean DC
+I built the domain controller and created the domain.
+ 
+- Installed Windows Server 2025 on a VM named `DC-SOC`
+- Set its static IP to `10.0.100.10` and pointed its DNS at itself
+- Promoted it to a new forest, `braavos.soc.homelab`, with DNS
+- Verified the domain with `nltest`, `nslookup` and `systeminfo`
+- Took a snapshot of the clean domain controller
+ 
+[Phase 2 report](phases/phase02-domain-controller.md)
 
 ## Phase 3 — Directory Structure
 - Build the OU tree: top-level OU, department OUs, Users and Workstations under each

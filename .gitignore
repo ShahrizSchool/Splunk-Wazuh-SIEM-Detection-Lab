@@ -3,3 +3,4 @@
 *.pem
 id_*
 !*.env.example
+notes.md
